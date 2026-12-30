@@ -70,7 +70,7 @@
 
       <!-- ETA / Trip status pill -->
       <div class="eta-pill">
-        <text class="eta-text" style="color: {{ etaColor }}; font-family: {{ fontFamily }};">{{ etaText }}</text>
+        <text class="eta-text" style="color: {{ etaColor }}; font-size: {{ etaSize }}px; font-family: {{ fontFamily }};">{{ etaText }}</text>
       </div>
 
       <!-- Bottom watchOS 3-button control dock -->
@@ -176,8 +176,8 @@ const DEMO_SCENES = [
   {
     status: 'demo', title: '高德地图', mode: 'walk', maneuver: 'left',
     distance: '200 米', instruction: '左转', road: '人民东路',
-    eta: '剩 1.2 公里 · 约 6 分钟', alert: false,
-    rawText: '前方200米左转进入人民东路\n剩余1.2公里 约6分钟'
+    eta: '3.5 公里 · 54 分钟 · 14:11达', alert: false,
+    rawText: '前方200米左转进入人民东路\n3.5公里 · 54分钟 · 14:11到达'
   },
   {
     status: 'demo', title: '高德地图', mode: 'metro', maneuver: 'metro',
@@ -213,6 +213,7 @@ let connected = false
 let timer = null
 let clockTimer = null
 let vibeTimer = null
+let reconnectTimer = null
 let connectionError = ''
 let alive = false
 let visible = false
@@ -281,6 +282,7 @@ export default {
     subText: '',
     etaText: '全模式待机 · 等待高德导航',
     etaColor: '#AEAEB2',
+    etaSize: 21,
     keepBtnBg: '#143521',
     keepBtnBorder: '#30D158',
     keepBtnColor: '#30D158',
@@ -345,6 +347,17 @@ export default {
   stopClock() {
     if (clockTimer) clearInterval(clockTimer)
     clockTimer = null
+  },
+  startReconnectLoop() {
+    if (reconnectTimer || !alive || !visible || connected) return
+    reconnectTimer = setInterval(() => {
+      if (!alive || !visible || connected) { this.stopReconnectLoop(); return }
+      this.retry()
+    }, 4000)
+  },
+  stopReconnectLoop() {
+    if (reconnectTimer) clearInterval(reconnectTimer)
+    reconnectTimer = null
   },
   loadSettings() {
     if (!alive || preferenceStore) return
@@ -457,10 +470,12 @@ export default {
     this.startClock()
     this.paint()
     if (connection) this.retry()
+    if (!connected) this.startReconnectLoop()
   },
   onHide() {
     visible = false
     this.stopClock()
+    this.stopReconnectLoop()
     if (timer) clearTimeout(timer)
     timer = null
     if (vibeTimer) clearTimeout(vibeTimer)
@@ -473,6 +488,7 @@ export default {
     alive = false
     visible = false
     this.stopClock()
+    this.stopReconnectLoop()
     if (vibeTimer) clearTimeout(vibeTimer)
     vibeTimer = null
     this.keepScreenOn(false, true)
@@ -541,6 +557,7 @@ export default {
     if (!alive) return
     connected = false
     connectionError = presentation.errorText(stage, data, code)
+    this.startReconnectLoop()
     this.paint()
   },
   triggerHaptic(mode, doublePulse) {
@@ -585,6 +602,7 @@ export default {
           if (!alive) return
           connected = true
           connectionError = ''
+          this.stopReconnectLoop()
           this.ready()
           this.paint()
         }
@@ -600,6 +618,7 @@ export default {
           receivedAt = Date.now()
           connected = true
           connectionError = ''
+          this.stopReconnectLoop()
           if (this.localDemoActive && (packet.status === 'active' || packet.status === 'demo')) {
             this.localDemoActive = false
             this.rawView = false
@@ -617,7 +636,12 @@ export default {
           if (!alive) return
           connected = !!data && data.status === 1
           connectionError = ''
-          if (connected) this.ready()
+          if (connected) {
+            this.stopReconnectLoop()
+            this.ready()
+          } else {
+            this.startReconnectLoop()
+          }
           this.probePeer()
           this.paint()
         },
@@ -695,7 +719,10 @@ export default {
     this.cardBgSrc = '/common/cards/card_' + (theme.key || 'idle') + '.png'
     this.badgeBgSrc = '/common/cards/badge_' + (theme.key || 'idle') + '.png'
     this.arrowSrc = '/common/arrows/' + this.arrowWeight + '/' + view.icon + '.png'
-    this.topModeLabel = guidance ? ((view.modeLabel || '导航') + (this.demo ? '·演示' : '导航')) : view.status
+    const baseMode = view.modeLabel || '导航'
+    this.topModeLabel = guidance
+      ? (this.demo ? baseMode + '·演示' : (baseMode === '导航' ? '高德导航' : baseMode + '导航'))
+      : view.status
 
     const hero = presentation.heroMetrics(view, this)
     this.heroValue = hero.value
@@ -734,6 +761,7 @@ export default {
       this.etaText = connected ? 'HyperNav by SLZ · 全模式就绪' : 'HyperNav by SLZ · 点下方体验'
       this.etaColor = '#98989D'
     }
+    this.etaSize = this.etaText.length > 18 ? 17 : this.etaText.length > 14 ? 19 : 21
 
     // Bottom Dock buttons
     this.keepBtnBg = this.keepScreenPref ? '#102C1A' : '#1C1C1E'

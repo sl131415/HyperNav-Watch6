@@ -30,7 +30,7 @@ test('drops duplicates and out-of-order messages within a phone session', () => 
   assert.equal(accept(packet(), { ...packet(), session: 'new-process' }), true);
 });
 test('clears actionable directions on disconnect and heartbeat expiry', () => {
-  for (const view of [present(packet(), 20000, true), present(packet(), 0, false), present(packet(), -1, true)]) {
+  for (const view of [present(packet(), 60000, true), present(packet(), 0, false), present(packet(), -1, true)]) {
     assert.equal(view.live, false);
     assert.equal(view.distance, '');
     assert.equal(view.icon, 'unknown');
@@ -69,4 +69,7 @@ test('supports transit maneuvers, mode, road, eta and alert fields', () => {
     assert.equal(decode(JSON.stringify({ ...packet(), maneuver: m })).maneuver, m);
   }
   assert.equal(decode(JSON.stringify({ ...packet(), alert: 'yes' })), null);
+  const fullEta = '3.5 公里 · 54 分钟 · 14:11达';
+  assert.equal(decode(JSON.stringify({ ...packet(), eta: fullEta })).eta, fullEta);
+  assert.equal(decode(JSON.stringify({ ...packet(), eta: 'x'.repeat(65) })), null);
 });

@@ -2,18 +2,18 @@
 
 <img src="docs/images/app-icon.png" width="112" height="112" alt="HyperNav-Watch6 Icon" />
 
-# HyperNav-Watch6
+# 红米手表 6 高德地图腕上导航（HyperNav-Watch6）
 
 **把 Apple Watch 级高德全模式导航，装进 Redmi Watch 6**
 
-*Liquid Glass OLED · 全模式自动拉起 · HyperOS 焦点通知解析 · 差异化 Taptic 震动 · 100% 开源无广告*
+*剩余里程/时长/到达时间三项同显 · 切后台不断连自动重连 · HyperOS 焦点通知与 RemoteViews 解析 · Liquid Glass OLED · 开源无广告*
 
-[![Release](https://img.shields.io/badge/Release-v0.4.1--rw6-0A84FF?style=flat-square&logo=github)](https://github.com/sl131415/HyperNav-Watch6/releases/tag/v0.4.1-rw6)
+[![Release](https://img.shields.io/badge/Release-v0.4.2--rw6-0A84FF?style=flat-square&logo=github)](https://github.com/sl131415/HyperNav-Watch6/releases/tag/v0.4.2-rw6)
 [![Author](https://img.shields.io/badge/Author-SLZ-1C1C1E?style=flat-square&logo=github&logoColor=white)](#作者与联系)
 [![Contact](https://img.shields.io/badge/Contact-3179382863%40qq.com-0A84FF?style=flat-square&logo=maildotru&logoColor=white)](mailto:3179382863@qq.com)
 [![Watch](https://img.shields.io/badge/Redmi%20Watch%206-432%C3%97514%20%C2%B7%20Vela%204.0-30D158?style=flat-square)](#核心特性)
 [![Android](https://img.shields.io/badge/Android-8.0%E2%80%9316-3DDC84?style=flat-square&logo=android&logoColor=white)](#快速安装)
-[![Tests](https://img.shields.io/badge/Tests-48%20JS%20%2B%2035%20JUnit%20Pass-30D158?style=flat-square)](#源码编译与校验)
+[![Tests](https://img.shields.io/badge/Tests-49%20JS%20%2B%2040%20JUnit%20Pass-30D158?style=flat-square)](#源码编译与校验)
 [![License](https://img.shields.io/badge/License-MIT-white?style=flat-square)](LICENSE)
 
 [**简体中文**](README.md) · [**English**](README_EN.md) · [**更新日志**](docs/CHANGELOG_RW6.md) · [**下载安装**](https://github.com/sl131415/HyperNav-Watch6/releases/latest)
@@ -60,12 +60,12 @@ Redmi Watch 6 拥有极佳的 `432 × 514` OLED 大方屏，但官方应用商�
 
 ## 核心特性
 
-1. **全模式高德自动拉起**：无需 `ongoing` 标志位，自动识别步行、骑行、驾车、打车、地铁、公交、轻轨、换乘、即将到站下车与出站口提示，自动过滤高德广告与优惠券通知。
-2. **HyperOS 焦点通知增强解析**：手机端同时提取 `EXTRA_TITLE_BIG`、`EXTRA_INFO_TEXT` 及小米 HyperOS 焦点通知 `miui.focus.param` JSON 字段，解决澎湃 OS 下地铁/公交卡片抓不全的问题。
-3. **Liquid Glass OLED 旗舰美学**：严格遵守 Xiaomi Vela 4.0 安全 CSS 规范，采用 4×/8× 超采样预渲染玻璃顶光卡片底图、内发光徽章、SF 风格矢量图标（含 `metro` / `bus` / `transfer` / `exit`）与双切面蓝宝石钛金导航箭徽。
-4. **差异化 Taptic 震动反馈**：普通转向、即将换乘/下车、出站采用不同震动节奏，骑车或挤地铁无需频繁抬腕盯屏。
-5. **彻底根治 Vela 4.0 `发送失败 (202)`**：`interconnect.send` 严格传递纯 JS `Object`（而非 JSON 字符串），`fail` 回调不再粗暴覆写主界面为断连状态，并在设置页底部新增 `connection.diagnosis` 链路诊断码。
-6. **真机联调演示器**：手机端与手表端均内置 `步行左转 / 地铁 3 站 / 换乘警示 / 即将下车 / 驾车环岛` 五大场景一键推送与切换，不出门也能验收完整效果。
+1. **剩余全程 + 剩余时长 + 预计到达时间三项同显**：自动从高德标准通知、`RemoteViews` 自定义布局与 HyperOS 焦点通知中提取 `3.5 公里 · 54 分钟 · 14:11达`（缺少到达时刻时自动按当前时间推算），底部 ETA 胶囊自适应字号一行完整呈现。
+2. **切高德退回主页不断连、不变「等待导航」**：手机端支持后台保活心跳识别、双通知互补融合、`15s / 8s` 抗抖宽限、6 秒稳定心跳与发送波动自动重连退避；手表端将过期宽限升至 `60s` 并内置 4 秒自动重连循环。
+3. **全模式高德自动拉起**：无需 `ongoing` 标志位，自动识别步行、骑行、驾车、打车、地铁、公交、轻轨、换乘、即将到站下车与出站口提示，自动过滤高德广告与优惠券通知。
+4. **Liquid Glass OLED 旗舰美学**：严格遵守 Xiaomi Vela 4.0 安全 CSS 规范，4×/8× 超采样预渲染玻璃顶光卡片底图、内发光徽章、SF 风格矢量图标与双切面蓝宝石钛金导航箭徽；修复旧版 `导航导航` 叠词为 `高德导航`。
+5. **彻底根治 Vela 4.0 `发送失败 (202)`**：`interconnect.send` 严格传递纯 JS `Object`，`fail` 回调不再覆写主界面，内置手表「链路诊断」码与手机端 **「高德通知抓取诊断」** 弹窗。
+6. **差异化 Taptic 震动 & 5 场景演示器**：手机端与手表端均内置一键测试与演示体验，不出门也能验收完整效果。
 
 ---
 
@@ -89,24 +89,24 @@ flowchart LR
 
 ### 1. 下载同源签名双端安装包
 
-前往 [**Releases · v0.4.1-rw6 (SLZ Edition)**](https://github.com/sl131415/HyperNav-Watch6/releases/tag/v0.4.1-rw6) 下载：
+前往 [**Releases · v0.4.2-rw6 (SLZ Edition)**](https://github.com/sl131415/HyperNav-Watch6/releases/tag/v0.4.2-rw6) 下载：
 
-- 手表端：`Watch6-HyperNav-0.4.1-rw6.rpk`（约 `8.41 MB`）
-- 手机端：`Phone-HyperNav-0.4.1.apk`（约 `0.91 MB`）
+- 手表端：`Watch6-HyperNav-0.4.2-rw6.rpk`（约 `8.41 MB`）
+- 手机端：`Phone-HyperNav-0.4.2.apk`（约 `0.91 MB`）
 - 校验清单：`SHA256SUMS.txt`
 
-> **同源签名升级提示**：从早期 `0.2.4-rw6` / `0.3.0-rw6` / `0.3.1-rw6` / `0.4.0-rw6` 升级时**无需卸载旧版**，双端直接覆盖安装即可，桌面与界面同步更新为最新 **SLZ Edition**。
+> **同源签名升级提示**：从早期 `0.2.4-rw6`–`0.4.1-rw6` 升级时**无需卸载旧版**，双端直接覆盖安装即可，桌面与界面同步更新为最新 **SLZ Edition**。
 
 ### 2. 安装手表端 `.rpk`
 
 1. 电脑端下载并打开免费开源工具 [**AstroBox-NG**](https://github.com/AstralSightStudios/AstroBox-ng)（v2.2.x）。
 2. 将 Redmi Watch 6 与电脑配对连接（*注意：连接 AstroBox 期间会暂时断开与手机的蓝牙连接*）。
-3. 将 `Watch6-HyperNav-0.4.1-rw6.rpk` 拖入安装并等待完成。
+3. 将 `Watch6-HyperNav-0.4.2-rw6.rpk` 拖入安装并等待完成。
 4. **完成后断开 AstroBox，把手表重新连回手机「小米运动健康」App。**
 
 ### 3. 安装与配置手机端 `.apk`
 
-1. 在 Android 手机（Android 8.0–16）上安装 `Phone-HyperNav-0.4.1.apk`。
+1. 在 Android 手机（Android 8.0–16）上安装 `Phone-HyperNav-0.4.2.apk`。
 2. 打开「腕上导航」手机端，按引导开启以下权限：
    - **通知使用权**：允许读取高德地图通知
    - **后台无限制 / 省电策略**：设为「无限制」（防止 HyperOS / MIUI 杀后台）
@@ -169,7 +169,7 @@ flowchart LR
 ### 常用命令
 
 ```bash
-# 1. 运行手表端与工具链单测（48 项全绿）
+# 1. 运行手表端与工具链单测（49 项全绿）
 npm test
 
 # 2. 检查开源安全合规（无密钥/无闭源二进制）
@@ -182,7 +182,7 @@ npm run build:wearable
 # 4. 校验打包结果与视觉资产
 node tools/check-wearable-package.cjs
 
-# 5. 运行 Android 端单测（35 项 JUnit 全绿）
+# 5. 运行 Android 端单测（40 项 JUnit 全绿）
 cd android && ./gradlew testDebugUnitTest
 
 # 6. 可选：重新生成视觉资产（图标 / Liquid Glass 底图 / 交通矢量图标）

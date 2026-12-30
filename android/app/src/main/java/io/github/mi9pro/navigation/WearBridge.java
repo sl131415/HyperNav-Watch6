@@ -27,6 +27,11 @@ public final class WearBridge {
     private String nodeId;
     private boolean discovering, sending;
     private long sequence, nextConnect, connectGeneration, sendGeneration;
+    private int consecutiveSendFailures;
+    private long reconnectDelayMs = 3000;
+    private final Runnable reconnectTask = () -> {
+        if (enabled() && nodeId == null && !discovering) connect(false);
+    };
     private NavigationParser.Result latest = state("idle", "请在高德地图开始导航");
     private NavigationParser.Result realLatest = latest;
     public boolean listenerConnected;
@@ -104,7 +109,7 @@ public final class WearBridge {
     public boolean hasConnectedNode() { return nodeId != null; }
     public boolean isNavigationActive() {
         long age = System.currentTimeMillis() - lastNotificationCheck;
-        return enabled() && listenerConnected && "active".equals(realLatest.status) && age >= 0 && age < 20000;
+        return enabled() && listenerConnected && "active".equals(realLatest.status) && age >= 0 && age < 60000;
     }
     public void setAutoOpenEnabled(boolean value) {
         preferences.edit().putBoolean("auto_open", value).apply();
@@ -125,7 +130,10 @@ public final class WearBridge {
         sendPolicy.reset();
         updateControlState();
         if (value) NavigationSyncService.start(context);
-        else NavigationSyncService.stop(context);
+        else {
+            main.removeCallbacks(reconnectTask);
+            NavigationSyncService.stop(context);
+        }
         if (value) connect(false);
         NavigationNotificationListener.requestRefresh();
         notifyUi();
@@ -235,8 +243,11 @@ public final class WearBridge {
 
     private void connected(String selected, long generation, boolean reused) {
         if (generation != connectGeneration) return;
+        main.removeCallbacks(reconnectTask);
         nodeId = selected;
         discovering = false;
+        consecutiveSendFailures = 0;
+        reconnectDelayMs = 3000;
         statusText = "互联已就绪，等待导航数据";
         event(reused ? "message listener reused" : "message listener registered");
         NavigationSyncService.refresh();
@@ -335,16 +346,40 @@ public final class WearBridge {
             sendPolicy.sent(fingerprint, SystemClock.elapsedRealtime());
             statusText = "正在发送到手表…";
             event("send sequence=" + sequence + " status=" + outgoing.status + " bytes=" + data.length);
-            main.postDelayed(() -> { if (sending && generation == sendGeneration) lost("发送超时，请检查手表应用是否打开"); }, 10000);
+            main.postDelayed(() -> {
+                if (sending && generation == sendGeneration) {
+                    sending = false;
+                    consecutiveSendFailures++;
+                    if (consecutiveSendFailures < 2) {
+                        statusText = "发送暂缓，正在自动重试…";
+                        event("send timeout retry #" + consecutiveSendFailures);
+                        sendPolicy.reset();
+                        main.postDelayed(sendTask, 1500);
+                    } else {
+                        lost("发送超时，正在自动重连手表…");
+                    }
+                }
+            }, 10000);
             messages.sendMessage(nodeId, data).addOnSuccessListener(ignored -> main.post(() -> {
                 if (generation != sendGeneration) return;
                 sending = false;
+                consecutiveSendFailures = 0;
                 event("SDK send succeeded");
                 if (!"手表已确认收到".equals(statusText)) statusText = "已发送，等待手表确认";
                 // A changed snapshot during an in-flight send supersedes the old one immediately.
                 sendLatest();
             })).addOnFailureListener(error -> main.post(() -> {
-                if (generation == sendGeneration) lost("发送失败：" + error.getMessage());
+                if (generation != sendGeneration) return;
+                sending = false;
+                consecutiveSendFailures++;
+                if (consecutiveSendFailures < 2) {
+                    statusText = "发送波动，正在自动重试…";
+                    event("send failed retry #" + consecutiveSendFailures + ": " + error.getMessage());
+                    sendPolicy.reset();
+                    main.postDelayed(sendTask, 1500);
+                } else {
+                    lost("发送失败，正在自动重连：" + error.getMessage());
+                }
             }));
         } catch (Exception error) { lost("无法发送：" + error.getMessage()); }
     }
@@ -352,19 +387,26 @@ public final class WearBridge {
     private void failConnect(long generation, String message) { if (generation == connectGeneration) lost(message); }
     private void lost(String message) {
         main.removeCallbacks(sendTask);
+        main.removeCallbacks(reconnectTask);
         sendPolicy.reset();
         String old = nodeId;
         nodeId = null;
         discovering = false;
         sending = false;
+        consecutiveSendFailures = 0;
         connectGeneration++;
         sendGeneration++;
-        nextConnect = SystemClock.elapsedRealtime() + 10000;
+        nextConnect = SystemClock.elapsedRealtime() + 3000;
         autoLaunch.disconnected(SystemClock.elapsedRealtime());
         NavigationSyncService.refresh();
         statusText = message;
         event(message);
         if (old != null) messages.removeListener(old);
+        if (enabled()) {
+            long delay = reconnectDelayMs;
+            reconnectDelayMs = Math.min(12000, reconnectDelayMs * 2);
+            main.postDelayed(reconnectTask, delay);
+        }
     }
     private static NavigationParser.Result state(String status, String text) {
         return new NavigationParser.Result(status, "腕上导航", text, "unknown", text, "");

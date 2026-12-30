@@ -2,7 +2,7 @@ package io.github.mi9pro.navigation;
 
 /** Suppress identical snapshots, retain active heartbeats, and coalesce rapid changes. */
 final class SendPolicy {
-    static final long HEARTBEAT_MS = 8000;
+    static final long HEARTBEAT_MS = 6000;
     static final long MIN_UPDATE_MS = 500;
     private String sentFingerprint;
     private long sentAt = -1;

@@ -124,7 +124,7 @@ test('phone updates acknowledge, reject duplicates, and expire normally', () => 
   app.connection.onmessage({ data: JSON.stringify(navigation(1)) });
   app.connection.onmessage(null);
   assert.equal(app.sent.length, count);
-  app.advance(20000);
+  app.advance(60000);
   assert.equal(app.page.status, '导航已过期');
   assert.equal(app.page.distance, '');
 });
@@ -198,7 +198,7 @@ test('keeps active navigation lit across updates and releases on expiry', () => 
   app.advance(8000);
   app.connection.onmessage({ data: JSON.stringify(navigation(2)) });
   assert.deepEqual(app.screenRequests, [true], 'heartbeats must not reissue the same native request');
-  app.advance(20000);
+  app.advance(60000);
   assert.deepEqual(app.screenRequests, [true, false]);
 });
 
@@ -251,7 +251,7 @@ test('unchanged heartbeats renew one expiry timer without changing view data', (
     assert.equal(app.page.rawLines, rows);
   }
   assert.equal(app.timerRuns(), 0);
-  app.advance(19999);
+  app.advance(59999);
   assert.equal(app.page.status, '高德导航');
   app.advance(1);
   assert.equal(app.page.status, '导航已过期');
@@ -325,7 +325,7 @@ test('settings retain incoming navigation and expiry while releasing screen-on',
   assert.equal(app.page.onBackPress(), true);
   assert.deepEqual(app.screenRequests, [true, false, true]);
   app.page.openSettings();
-  app.advance(20000);
+  app.advance(60000);
   app.page.closeSettings();
   assert.equal(app.page.guidance, false);
   assert.equal(app.page.status, '导航已过期');
@@ -407,4 +407,16 @@ test('local demo cycles all 5 scenes, switches raw view, and triggers haptics', 
   assert.equal(app.page.accentColor, '#FF9F0A');
   app.page.onBackPress();
   assert.equal(app.page.localDemoActive, false);
+});
+
+test('avoids duplicate 导航导航 label and shrinks font size for long full ETA', () => {
+  const app = launch({ connected: true });
+  app.page.onReady(); app.page.onShow();
+  app.connection.onmessage({ data: { ...navigation(1), mode: 'nav', eta: '3.5 公里 · 54 分钟 · 14:11达' } });
+  assert.equal(app.page.topModeLabel, '高德导航');
+  assert.equal(app.page.etaText, '3.5 公里 · 54 分钟 · 14:11达');
+  assert.equal(app.page.etaSize, 17);
+  app.connection.onmessage({ data: { ...navigation(2), mode: 'walk', eta: '约 6 分钟' } });
+  assert.equal(app.page.topModeLabel, '步行导航');
+  assert.equal(app.page.etaSize, 21);
 });

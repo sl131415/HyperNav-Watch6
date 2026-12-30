@@ -135,4 +135,38 @@ public class NavigationParserTest {
         assertEquals("40 米", result.distance);
         assertTrue(result.alert);
     }
+    @Test public void parsesFullEtaDistanceDurationAndArrivalClock() {
+        var result = NavigationParser.parse(NavigationParser.AMAP_PACKAGE, true, "高德地图", "29米后左转", "3.5公里 · 54分钟", "14:11到达");
+        assertNotNull(result);
+        assertEquals("left", result.maneuver);
+        assertEquals("29 米", result.distance);
+        assertEquals("3.5 公里 · 54 分钟 · 14:11达", result.eta);
+    }
+    @Test public void computesArrivalClockWhenOnlyDurationPresent() {
+        long fixedNow = 1798607820000L; // deterministic timestamp
+        var result = NavigationParser.parseWithNow(NavigationParser.AMAP_PACKAGE, true, fixedNow, "高德地图", "29米后左转", "3.5公里 · 54分钟");
+        assertNotNull(result);
+        assertTrue(result.eta.startsWith("3.5 公里 · 54 分钟 · "));
+        assertTrue(result.eta.endsWith("达"));
+    }
+    @Test public void parsesHoursAndMinutesRemaining() {
+        var result = NavigationParser.parse(NavigationParser.AMAP_PACKAGE, true, "驾车导航中", "剩余12.8公里 1小时15分钟");
+        assertNotNull(result);
+        assertTrue(result.eta.contains("12.8 公里"));
+        assertTrue(result.eta.contains("1小时15分"));
+    }
+    @Test public void recognizesBackgroundNavigationKeepAlive() {
+        var result = NavigationParser.parse(NavigationParser.AMAP_PACKAGE, true, "高德地图", "高德地图正在后台导航，点击返回导航");
+        assertNotNull(result);
+        assertEquals("active", result.status);
+        assertTrue(result.backgroundHeartbeat);
+    }
+    @Test public void mergesPrimaryTurnWithComplementaryEtaNotification() {
+        var primary = NavigationParser.parse(NavigationParser.AMAP_PACKAGE, true, "高德地图", "29米后左转");
+        var secondary = NavigationParser.parse(NavigationParser.AMAP_PACKAGE, false, "高德导航中", "3.5公里 · 54分钟 · 14:11到达");
+        var merged = NavigationParser.merge(primary, secondary);
+        assertEquals("left", merged.maneuver);
+        assertEquals("29 米", merged.distance);
+        assertEquals("3.5 公里 · 54 分钟 · 14:11达", merged.eta);
+    }
 }

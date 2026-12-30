@@ -138,6 +138,8 @@ public final class MainActivity extends Activity {
         links.addView(entry("sliders", "导航偏好", "自动打开 · 屏幕常亮", view -> settings()));
         divider(links, 64);
         links.addView(entry("bell", "真机联调测试", "一键推送步行 / 地铁 / 换乘到手表", view -> demoSheet()));
+        divider(links, 64);
+        links.addView(entry("sliders", "高德通知抓取诊断", "查看当前捕获的高德文字与连接状态", view -> diagSheet()));
         content.addView(links, space(-1, -2, 16));
 
         action = filledButton("完成连接设置", view -> completeSetup());
@@ -233,6 +235,21 @@ public final class MainActivity extends Activity {
         options.addView(filledButton("推送 · 换乘4号线（强震）", view -> { bridge.openWearApp(); bridge.sendDemo("transfer"); dismissSheet(); }), space(-1, -2, 10));
         options.addView(filledButton("推送 · 即将到达下车（强震）", view -> { bridge.openWearApp(); bridge.sendDemo("exit"); dismissSheet(); }), space(-1, -2, 10));
         options.addView(entry("close", "清除演示帧", "恢复等待真实高德导航", view -> { bridge.sendDemo("clear"); dismissSheet(); }), space(-1, -2, 10));
+        showSheet(options);
+    }
+
+    private void diagSheet() {
+        String info = "互联状态：" + bridge.statusText + "\n"
+            + "监听连接：" + (bridge.listenerConnected ? "已连接" : "未连接") + "\n"
+            + "节点状态：" + (bridge.hasConnectedNode() ? "已连接手表" : "未连接") + "\n"
+            + "自动拉起：" + bridge.autoLaunchStatus + "\n\n"
+            + "最近捕获的高德通知文字：\n" + bridge.lastAmapText;
+        LinearLayout options = sheetContent("高德通知抓取诊断", "仅本地显示，不会上传任何位置或路线");
+        TextView detail = label(info, 13, ink, false);
+        detail.setPadding(dp(14), dp(12), dp(14), dp(12));
+        detail.setBackground(shape(background, 16));
+        options.addView(detail, space(-1, -2, 14));
+        options.addView(filledButton("刷新诊断", view -> { NavigationNotificationListener.requestRefresh(); dismissSheet(); diagSheet(); }), space(-1, -2, 14));
         showSheet(options);
     }
 

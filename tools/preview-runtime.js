@@ -104,7 +104,7 @@
       positions.forEach(([name, scroll]) => { const list = host.getElementsByClassName(name)[0]; if (list) list.scrollTop = scroll; });
     }
     const presets = {
-      walk: { status: 'active', mode: 'walk', maneuver: 'left', distance: '200 米', instruction: '左转', road: '人民东路', eta: '剩 1.2 公里 · 约 6 分钟', alert: false, rawText: '前方200米左转进入人民东路\n剩余1.2公里 约6分钟' },
+      walk: { status: 'active', mode: 'walk', maneuver: 'left', distance: '200 米', instruction: '左转', road: '人民东路', eta: '3.5 公里 · 54 分钟 · 14:11达', alert: false, rawText: '前方200米左转进入人民东路\n3.5公里 · 54分钟 · 14:11到达' },
       metro: { status: 'active', mode: 'metro', maneuver: 'metro', distance: '3 站', instruction: '地铁出行中', road: '地铁2号线 · 往浦东机场', eta: '约 10 分钟 · 人民广场下', alert: false, rawText: '地铁2号线 · 开往浦东机场\n还剩 3 站，人民广场站下车' },
       transfer: { status: 'active', mode: 'metro', maneuver: 'transfer', distance: '换乘', instruction: '换乘 4 号线', road: '西单站 换乘', eta: '往安河桥北方向', alert: true, rawText: '即将到达西单站，请换乘 4 号线\n往安河桥北方向' },
       exit: { status: 'active', mode: 'metro', maneuver: 'exit', distance: '即将到站', instruction: '即将到站下车', road: '人民广场站 下车', eta: '从 14 号口出站步行', alert: true, rawText: '即将到达人民广场站，请准备下车\n从 14 号口出站步行' },
@@ -128,7 +128,7 @@
         connection.onmessage({ data: JSON.stringify({ v: 1, type: 'navigation', session: 'browser-only', seq: ++seq,
           status: isExpired ? 'active' : next, title: '高德地图', maneuver: 'straight',
           distance: isExpired ? '200 米' : '', instruction: isExpired ? '直行' : '', rawText: isExpired ? '直行200米' : '' }) });
-        if (isExpired) advance(20000);
+        if (isExpired) advance(60000);
       }
       render();
     }

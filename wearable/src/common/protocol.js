@@ -1,5 +1,5 @@
 const statuses = ['active', 'demo', 'idle', 'ended', 'paused', 'unavailable'];
-const EXPIRY_MS = 20000;
+const EXPIRY_MS = 60000;
 const maneuvers = [
   'left', 'right', 'straight', 'slight_left', 'slight_right',
   'sharp_left', 'sharp_right', 'uturn', 'roundabout', 'arrive',
@@ -52,7 +52,7 @@ function decode(input) {
     if (typeof message.road !== 'string' || message.road.length > 64) return null;
   }
   if (message.eta !== undefined) {
-    if (typeof message.eta !== 'string' || message.eta.length > 48) return null;
+    if (typeof message.eta !== 'string' || message.eta.length > 64) return null;
   }
   if (message.alert !== undefined && typeof message.alert !== 'boolean') return null;
   return message;

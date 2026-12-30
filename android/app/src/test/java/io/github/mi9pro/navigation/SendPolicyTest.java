@@ -4,7 +4,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class SendPolicyTest {
-    @Test public void unchangedActiveNotificationsOnlySendOneHeartbeatEveryEightSeconds() {
+    @Test public void unchangedActiveNotificationsOnlySendOneHeartbeatEverySixSeconds() {
         SendPolicy policy = new SendPolicy();
         int sends = 0;
         for (int time = 0; time < 60000; time += 1000) {
@@ -13,7 +13,7 @@ public class SendPolicyTest {
                 sends++;
             }
         }
-        assertEquals(8, sends);
+        assertEquals(10, sends);
     }
 
     @Test public void terminalAndWaitingStatesAreSentOnceWithoutPeriodicTraffic() {
@@ -46,9 +46,9 @@ public class SendPolicyTest {
     @Test public void notificationCallbacksCannotPostponeTheNextFreshHeartbeatRead() {
         SendPolicy policy = new SendPolicy();
         policy.sent("navigation", 1000);
-        assertEquals(8000, policy.nextReadDelay(1000));
-        assertEquals(3000, policy.nextReadDelay(6000));
-        assertEquals(500, policy.nextReadDelay(9000));
+        assertEquals(6000, policy.nextReadDelay(1000));
+        assertEquals(3000, policy.nextReadDelay(4000));
+        assertEquals(500, policy.nextReadDelay(7000));
     }
 
 }

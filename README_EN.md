@@ -8,12 +8,12 @@
 
 *Liquid Glass OLED · Full-mode Auto-launch · HyperOS Focus Notification Parser · Taptic Haptics · 100% Open Source & Ad-Free*
 
-[![Release](https://img.shields.io/badge/Release-v0.4.1--rw6-0A84FF?style=flat-square&logo=github)](https://github.com/sl131415/HyperNav-Watch6/releases/tag/v0.4.1-rw6)
+[![Release](https://img.shields.io/badge/Release-v0.4.2--rw6-0A84FF?style=flat-square&logo=github)](https://github.com/sl131415/HyperNav-Watch6/releases/tag/v0.4.2-rw6)
 [![Author](https://img.shields.io/badge/Author-SLZ-1C1C1E?style=flat-square&logo=github&logoColor=white)](#author--contact)
 [![Contact](https://img.shields.io/badge/Contact-3179382863%40qq.com-0A84FF?style=flat-square&logo=maildotru&logoColor=white)](mailto:3179382863@qq.com)
 [![Watch](https://img.shields.io/badge/Redmi%20Watch%206-432%C3%97514%20%C2%B7%20Vela%204.0-30D158?style=flat-square)](#key-features)
 [![Android](https://img.shields.io/badge/Android-8.0%E2%80%9316-3DDC84?style=flat-square&logo=android&logoColor=white)](#quick-install)
-[![Tests](https://img.shields.io/badge/Tests-48%20JS%20%2B%2035%20JUnit%20Pass-30D158?style=flat-square)](#build-from-source)
+[![Tests](https://img.shields.io/badge/Tests-49%20JS%20%2B%2040%20JUnit%20Pass-30D158?style=flat-square)](#build-from-source)
 [![License](https://img.shields.io/badge/License-MIT-white?style=flat-square)](LICENSE)
 
 [**简体中文**](README.md) · [**English**](README_EN.md) · [**Changelog**](docs/CHANGELOG_RW6.md) · [**Download**](https://github.com/sl131415/HyperNav-Watch6/releases/latest)
@@ -60,12 +60,12 @@ The **Redmi Watch 6** features a crisp `432 × 514` OLED display, yet the offici
 
 ## Key Features
 
-1. **Full-Mode Auto-Launch**: Works without requiring an `ongoing` notification flag. Detects walking, cycling, driving, ride-hailing, metro, bus, light rail, transfers, approaching stops, and station exits while filtering out Amap ads and coupons.
-2. **HyperOS Focus Notification Parsing**: Extracts `EXTRA_TITLE_BIG`, `EXTRA_INFO_TEXT`, and Xiaomi HyperOS `miui.focus.param` JSON payloads safely so transit updates are never dropped.
-3. **Liquid Glass OLED Aesthetic**: Engineered within Xiaomi Vela 4.0's strict CSS subset using 4×/8× supersampled pre-rendered glass cards, inner-glow icon badges, SF-style transit glyphs (`metro` / `bus` / `transfer` / `exit`), and a faceted sapphire-titanium app icon.
-4. **Differentiated Taptic Haptics**: Distinct vibration patterns for normal turns, transfers/approaching stops, and exits—glance less, navigate safer.
-5. **Root Fix for Vela 4.0 `Send failed (202)`**: Strictly sends plain JS `Object` payloads (never stringified JSON) to `@system.interconnect`, stops `fail` callbacks from overwriting the live view with "disconnected", and exposes a live `connection.diagnosis` code inside Settings.
-6. **Built-in Demo & Live Debugger**: Trigger 5 realistic navigation scenes (`Walk Left`, `Metro 3 Stops`, `Transfer Alert`, `Approaching Stop`, `Roundabout Drive`) from either the phone or the watch.
+1. **Full Trip ETA Trio (`3.5 公里 · 54 分钟 · 14:11达`)**: Extracts remaining distance, duration, and arrival time from standard notifications, custom `RemoteViews`, and HyperOS Focus payloads (auto-computes arrival clock when omitted) with adaptive pill typography.
+2. **Background-Resilient Sync & Auto-Reconnect**: Recognizes Amap background keep-alive notifications, merges complementary alerts, applies `15s/8s` rebuild grace windows, `6s` heartbeats, `60s` watch expiry, and automatic reconnect loops on both phone and watch.
+3. **Full-Mode Auto-Launch**: Works without requiring an `ongoing` flag across walking, cycling, driving, ride-hailing, metro, bus, light rail, transfers, approaching stops, and station exits while filtering out ads and coupons.
+4. **Liquid Glass OLED Aesthetic**: Pre-rendered glass layers, inner-glow badges, SF-style transit glyphs, sapphire-titanium app icon, and fixed duplicate mode label (`导航导航` → `高德导航`).
+5. **Root Fix for Vela 4.0 `Send failed (202)`**: Strictly sends plain JS `Object` payloads, protects live state from transient send failures, exposes watch `connection.diagnosis` code, and adds a phone-side **Amap Notification Diagnostic** sheet.
+6. **Differentiated Taptic Haptics & 5-Scene Demo**: Preview every navigation mode right from the watch or phone.
 
 ---
 
@@ -89,24 +89,24 @@ flowchart LR
 
 ### 1. Download Release Assets
 
-Grab the pre-built, same-key-signed packages from [**Releases · v0.4.1-rw6 (SLZ Edition)**](https://github.com/sl131415/HyperNav-Watch6/releases/tag/v0.4.1-rw6):
+Grab the pre-built, same-key-signed packages from [**Releases · v0.4.2-rw6 (SLZ Edition)**](https://github.com/sl131415/HyperNav-Watch6/releases/tag/v0.4.2-rw6):
 
-- Watch app: `Watch6-HyperNav-0.4.1-rw6.rpk` (`~8.41 MB`)
-- Phone app: `Phone-HyperNav-0.4.1.apk` (`~0.91 MB`)
+- Watch app: `Watch6-HyperNav-0.4.2-rw6.rpk` (`~8.41 MB`)
+- Phone app: `Phone-HyperNav-0.4.2.apk` (`~0.91 MB`)
 - Checksums: `SHA256SUMS.txt`
 
-> **Seamless Upgrade**: Builds `0.2.4-rw6` → `0.4.1-rw6` share the exact same signing certificate. Install directly over your previous version without uninstalling.
+> **Seamless Upgrade**: Builds `0.2.4-rw6` → `0.4.2-rw6` share the exact same signing certificate. Install directly over your previous version without uninstalling.
 
 ### 2. Sideload the Watch `.rpk`
 
 1. Install and launch [**AstroBox-NG**](https://github.com/AstralSightStudios/AstroBox-ng) (v2.2.x) on your PC.
 2. Pair your Redmi Watch 6 (*note: the phone Bluetooth link pauses while connected to AstroBox*).
-3. Drag and install `Watch6-HyperNav-0.4.1-rw6.rpk`.
+3. Drag and install `Watch6-HyperNav-0.4.2-rw6.rpk`.
 4. **Disconnect AstroBox and reconnect your watch to the Mi Fitness app on your phone.**
 
 ### 3. Install & Configure the Android Companion `.apk`
 
-1. Install `Phone-HyperNav-0.4.1.apk` on Android 8.0–16.
+1. Install `Phone-HyperNav-0.4.2.apk` on Android 8.0–16.
 2. Grant the following permissions in app onboarding:
    - **Notification Access** (to read Amap cues)
    - **Battery Optimization → Unrestricted** (prevents HyperOS/MIUI from killing the listener)
@@ -158,7 +158,7 @@ Not supported at this time. The companion depends on Android's `NotificationList
 ### Commands
 
 ```bash
-# 1. Watch & tooling unit tests (48/48 passing)
+# 1. Watch & tooling unit tests (49/49 passing)
 npm test
 
 # 2. Public repository safety check
@@ -171,7 +171,7 @@ npm run build:wearable
 # 4. Validate packaged assets & Vela CSS safety
 node tools/check-wearable-package.cjs
 
-# 5. Android unit tests (35/35 JUnit passing)
+# 5. Android unit tests (40/40 JUnit passing)
 cd android && ./gradlew testDebugUnitTest
 
 # 6. Optional: Regenerate flagship icon, Liquid Glass cards, & transit glyphs
