@@ -1,0 +1,861 @@
+<template>
+  <div class="page">
+    <div class="home" if="{{ !settingsOpen }}">
+      <!-- Top watchOS status bar: semantic mode pill + live clock -->
+      <div class="topbar">
+        <div class="mode-pill">
+          <div class="mode-dot" style="background-color: {{ dotColor }};"></div>
+          <text class="mode-text" style="color: {{ accentColor }};">{{ topModeLabel }}</text>
+        </div>
+        <text class="clock-text">{{ clockText }}</text>
+      </div>
+
+      <!-- Main Hero Card: Navigation (Card view) -->
+      <div class="hero-card" if="{{ guidance && !rawView }}">
+        <image class="card-bg" src="{{ cardBgSrc }}"></image>
+        <div class="hero-top">
+          <div class="icon-badge">
+            <image class="badge-bg" src="{{ badgeBgSrc }}"></image>
+            <image class="hero-icon" src="{{ arrowSrc }}" style="left: {{ badgeIconOffset }}px; top: {{ badgeIconOffset }}px; width: {{ badgeIconSize }}px; height: {{ badgeIconSize }}px;"></image>
+          </div>
+          <div class="metric-box">
+            <text class="action-tag" style="color: {{ accentColor }};">{{ actionLabel }}</text>
+            <div class="dist-row">
+              <text class="dist-num" style="font-size: {{ valueSize }}px;">{{ heroValue }}</text>
+              <text class="dist-unit" if="{{ heroUnit }}" style="color: {{ accentColor }};">{{ heroUnit }}</text>
+            </div>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+        <list class="primary-list" style="height: {{ primaryHeight }}px;">
+          <list-item for="{{ primaryLines }}" type="primary" class="primary-row" style="height: {{ primaryRowHeight }}px;">
+            <text class="primary-text" style="height: {{ primaryRowHeight }}px; line-height: {{ primaryRowHeight }}px; font-size: {{ primarySize }}px; font-family: {{ guidanceFontFamily }};">{{ $item }}</text>
+          </list-item>
+        </list>
+        <text class="sub-line" if="{{ subText }}" style="font-family: {{ guidanceFontFamily }};">{{ subText }}</text>
+      </div>
+
+      <!-- Main Hero Card: Full Raw Notification Text View -->
+      <div class="hero-card" if="{{ guidance && rawView }}">
+        <image class="card-bg" src="{{ cardBgSrc }}"></image>
+        <text class="raw-header" style="color: {{ accentColor }};">完整导航原文</text>
+        <list class="guidance-list">
+          <list-item for="{{ guidanceLines }}" type="guidance" class="guidance-row" style="height: {{ rowHeight }}px;">
+            <text class="guidance-text" style="height: {{ rowHeight }}px; line-height: {{ rowHeight }}px; font-size: {{ fontSize }}px; font-family: {{ guidanceFontFamily }};">{{ $item }}</text>
+          </list-item>
+        </list>
+      </div>
+
+      <!-- Main Hero Card: Idle / Disconnected / Error -->
+      <div class="hero-card" if="{{ !guidance }}">
+        <image class="card-bg" src="{{ cardBgSrc }}"></image>
+        <text class="slz-badge">SLZ</text>
+        <image class="rest-brand" src="/common/brand_badge.png"></image>
+        <text class="rest-status" style="font-size: {{ restTitleSize }}px; font-family: {{ fontFamily }};">{{ status }}</text>
+        <div class="rest-hints">
+          <text class="rest-sub" for="{{ hintLines }}" style="font-family: {{ fontFamily }};">{{ $item }}</text>
+        </div>
+        <div class="mode-chips" if="{{ !hasDetails }}">
+          <text class="chip chip-walk">步行</text>
+          <text class="chip chip-ride">骑行</text>
+          <text class="chip chip-drive">驾车</text>
+          <text class="chip chip-metro">地铁公交</text>
+        </div>
+        <list class="details" if="{{ hasDetails }}">
+          <list-item for="{{ rawLines }}" type="detail" class="detail-row" style="height: 28px;">
+            <text class="raw" style="font-family: {{ detailsFontFamily }};">{{ $item }}</text>
+          </list-item>
+        </list>
+      </div>
+
+      <!-- ETA / Trip status pill -->
+      <div class="eta-pill">
+        <text class="eta-text" style="color: {{ etaColor }}; font-family: {{ fontFamily }};">{{ etaText }}</text>
+      </div>
+
+      <!-- Bottom watchOS 3-button control dock -->
+      <div class="dock">
+        <div class="dock-round" onclick="toggleKeepScreen" style="background-color: {{ keepBtnBg }}; border-color: {{ keepBtnBorder }};">
+          <image class="dock-sun-icon" src="{{ keepScreenPref ? '/common/sun_on.png' : '/common/sun_off.png' }}"></image>
+        </div>
+        <div class="dock-pill" onclick="primaryAction" style="background-color: {{ centerBtnBg }}; border-color: {{ centerBtnBorder }};">
+          <text class="dock-pill-text" style="color: {{ centerBtnColor }};">{{ centerBtnLabel }}</text>
+        </div>
+        <div class="dock-round settings-entry" onclick="openSettings">
+          <image class="settings-icon" src="/common/settings.png"></image>
+        </div>
+      </div>
+    </div>
+
+    <!-- watchOS-styled Settings View -->
+    <div class="settings" if="{{ settingsOpen }}">
+      <div class="settings-header">
+        <div class="back-btn back" onclick="settingsBack">
+          <text class="back-glyph">‹</text>
+        </div>
+        <text class="settings-title" style="font-family: {{ fontFamily }};">{{ fontPickerOpen ? '选择字体' : '显示设置' }}</text>
+      </div>
+      <list class="settings-list" if="{{ !fontPickerOpen }}">
+        <list-item type="font" class="set-row" style="height: 68px;">
+          <div class="set-card font-selector" onclick="openFonts">
+            <text class="set-card-label" style="font-family: {{ fontFamily }};">字体</text>
+            <text class="set-card-value" style="font-family: {{ fontFamily }};">{{ fontName }} ›</text>
+          </div>
+        </list-item>
+        <list-item type="vibrate" class="set-row" style="height: 68px;">
+          <div class="set-card vibrate-toggle" onclick="toggleVibrate">
+            <text class="set-card-label" style="font-family: {{ fontFamily }};">震动提醒</text>
+            <text class="set-card-value" style="color: {{ vibrate ? '#30D158' : '#8E8E93' }};">{{ vibrate ? '已开启' : '已关闭' }}</text>
+          </div>
+        </list-item>
+        <list-item type="font-size" class="set-row font-size-row" style="height: 112px;">
+          <div class="stepper-card">
+            <text class="stepper-label" style="font-family: {{ fontFamily }};">文字大小</text>
+            <div class="stepper">
+              <text class="adjust decrease" onclick="adjust('fontSize', -1)">−</text>
+              <text class="setting-value" style="font-family: {{ fontFamily }};">{{ fontSize }}</text>
+              <text class="adjust increase" onclick="adjust('fontSize', 1)">+</text>
+            </div>
+          </div>
+        </list-item>
+        <list-item type="arrow-size" class="set-row arrow-size-row" style="height: 112px;">
+          <div class="stepper-card">
+            <text class="stepper-label" style="font-family: {{ fontFamily }};">图标大小</text>
+            <div class="stepper">
+              <text class="adjust decrease" onclick="adjust('arrowSize', -2)">−</text>
+              <text class="setting-value" style="font-family: {{ fontFamily }};">{{ arrowSize }}</text>
+              <text class="adjust increase" onclick="adjust('arrowSize', 2)">+</text>
+            </div>
+          </div>
+        </list-item>
+        <list-item type="arrow-weight" class="set-row arrow-weight-row" style="height: 112px;">
+          <div class="stepper-card">
+            <text class="stepper-label" style="font-family: {{ fontFamily }};">箭头粗细</text>
+            <div class="stepper">
+              <text class="adjust decrease" onclick="adjust('arrowWeight', -1)">−</text>
+              <text class="setting-value" style="font-family: {{ fontFamily }};">{{ arrowWeight }}</text>
+              <text class="adjust increase" onclick="adjust('arrowWeight', 1)">+</text>
+            </div>
+          </div>
+        </list-item>
+        <list-item type="demo-switch" class="set-row" style="height: 68px;">
+          <div class="set-card demo-toggle" onclick="toggleLocalDemo">
+            <text class="set-card-label" style="font-family: {{ fontFamily }};">{{ localDemoActive ? '退出本地演示' : '开启本地演示' }}</text>
+            <text class="set-card-value" style="color: #0A84FF;">{{ localDemoActive ? '退出' : '体验 ›' }}</text>
+          </div>
+        </list-item>
+        <list-item type="footer" class="settings-footer" style="height: 86px;">
+          <text class="save-status" style="font-family: {{ fontFamily }};">{{ saveStatus }}</text>
+          <text class="version" style="font-family: {{ fontFamily }};">HyperNav v{{ versionName }} · by SLZ</text>
+          <text class="diag-status" style="font-family: {{ fontFamily }};">{{ diagStatus }}</text>
+        </list-item>
+        <list-item type="reset" class="reset-row" style="height: 76px;">
+          <text class="reset-defaults" onclick="resetSettings" style="font-family: {{ fontFamily }};">恢复默认</text>
+        </list-item>
+      </list>
+      <list class="font-options" if="{{ fontPickerOpen }}">
+        <list-item for="{{ fontOptions }}" type="font-choice" class="font-choice-row" style="height: 98px;">
+          <div class="font-choice" onclick="selectFont($item.id)" style="background-color: {{ font === $item.id ? '#092242' : '#1C1C1E' }}; border-color: {{ font === $item.id ? '#0A84FF' : '#2C2C2E' }};">
+            <text class="choice-name" style="font-family: {{ fontFamily }};">{{ $item.name }}</text>
+            <text class="choice-selected" if="{{ font === $item.id }}">已选</text>
+            <text class="choice-sample" style="font-family: {{ $item.family }};">直行 200 米 · 地铁 3 站</text>
+          </div>
+        </list-item>
+      </list>
+    </div>
+  </div>
+</template>
+
+<script>
+const protocol = require('../../common/protocol')
+const presentation = require('../../common/presentation')
+const settings = require('../../common/settings')
+const manifest = require('../../manifest.json')
+
+const DEMO_SCENES = [
+  {
+    status: 'demo', title: '高德地图', mode: 'walk', maneuver: 'left',
+    distance: '200 米', instruction: '左转', road: '人民东路',
+    eta: '剩 1.2 公里 · 约 6 分钟', alert: false,
+    rawText: '前方200米左转进入人民东路\n剩余1.2公里 约6分钟'
+  },
+  {
+    status: 'demo', title: '高德地图', mode: 'metro', maneuver: 'metro',
+    distance: '3 站', instruction: '地铁出行中', road: '地铁2号线 · 往浦东机场',
+    eta: '约 10 分钟 · 人民广场下', alert: false,
+    rawText: '地铁2号线 · 开往浦东机场\n还剩 3 站，人民广场站下车'
+  },
+  {
+    status: 'demo', title: '高德地图', mode: 'metro', maneuver: 'transfer',
+    distance: '换乘', instruction: '换乘 4 号线', road: '西单站 换乘',
+    eta: '往安河桥北方向', alert: true,
+    rawText: '即将到达西单站，请换乘 4 号线\n往安河桥北方向'
+  },
+  {
+    status: 'demo', title: '高德地图', mode: 'metro', maneuver: 'exit',
+    distance: '即将到站', instruction: '即将到站下车', road: '人民广场站 下车',
+    eta: '从 14 号口出站步行', alert: true,
+    rawText: '即将到达人民广场站，请准备下车\n从 14 号口出站步行'
+  },
+  {
+    status: 'demo', title: '高德地图', mode: 'drive', maneuver: 'roundabout',
+    distance: '1.2 公里', instruction: '进入环岛', road: '滨海大道',
+    eta: '剩 8.5 公里 · 约 18 分钟', alert: false,
+    rawText: '前方1.2公里进入环岛驶入滨海大道\n剩余8.5公里 约18分钟'
+  }
+]
+
+let preferenceStore = null
+let connection = null
+let latest = null
+let receivedAt = 0
+let connected = false
+let timer = null
+let clockTimer = null
+let vibeTimer = null
+let connectionError = ''
+let alive = false
+let visible = false
+let screenRequested = false
+let screenRevision = 0
+let screenError = ''
+let lastVibeKey = ''
+let lastVibeAt = 0
+
+function formatClock() {
+  try {
+    const now = typeof Date === 'function' ? new Date() : null
+    if (!now || typeof now.getHours !== 'function') return '--:--'
+    const h = ('0' + now.getHours()).slice(-2)
+    const m = ('0' + now.getMinutes()).slice(-2)
+    return h + ':' + m
+  } catch (e) { return '--:--' }
+}
+
+export default {
+  private: {
+    settingsOpen: false,
+    font: settings.DEFAULTS.font,
+    fontSize: settings.DEFAULTS.fontSize,
+    arrowSize: settings.DEFAULTS.arrowSize,
+    arrowWeight: settings.DEFAULTS.arrowWeight,
+    vibrate: settings.DEFAULTS.vibrate,
+    keepScreenPref: true,
+    rawView: false,
+    localDemoActive: false,
+    localDemoIndex: 0,
+    fontPickerOpen: false,
+    fontOptions: settings.FONT_OPTIONS,
+    fontFamily: 'sans-serif',
+    guidanceFontFamily: 'sans-serif',
+    detailsFontFamily: 'sans-serif',
+    fontName: '系统默认',
+    labelSize: 27, hintSize: 24, auxiliarySize: 20,
+    titleHeight: 48, labelHeight: 32, hintHeight: 34, auxiliaryHeight: 25,
+    buttonHeight: 52, controlTop: 36, settingRowHeight: 100,
+    fontSelectorHeight: 44, fontRowHeight: 56, footerHeight: 54,
+    adjustSize: 39, fontChoiceHeight: 86,
+    saveStatus: '调整后自动保存',
+    diagStatus: '链路未探测',
+    lastSendError: '',
+    versionName: manifest.versionName,
+    clockText: '12:30',
+    topModeLabel: '待机中',
+    dotColor: '#30D158',
+    accentColor: '#30D158',
+    badgeBg: '#122619',
+    badgeBorder: '#234A30',
+    cardBorder: '#2C2C2E',
+    cardBgSrc: '/common/cards/card_idle.png',
+    badgeBgSrc: '/common/cards/badge_idle.png',
+    badgeIconSize: 56,
+    badgeIconOffset: 20,
+    heroValue: '',
+    heroUnit: '',
+    valueSize: 58,
+    actionLabel: '导航',
+    primaryLines: [' '],
+    primarySize: 34,
+    primaryRowHeight: 45,
+    primaryHeight: 45,
+    subText: '',
+    etaText: '全模式待机 · 等待高德导航',
+    etaColor: '#AEAEB2',
+    keepBtnBg: '#143521',
+    keepBtnBorder: '#30D158',
+    keepBtnColor: '#30D158',
+    centerBtnLabel: '演示体验',
+    centerBtnBg: '#1C1C1E',
+    centerBtnBorder: '#2C2C2E',
+    centerBtnColor: '#F5F5F7',
+    guidanceLines: [' '],
+    guidanceHeight: 220,
+    rowHeight: 48,
+    restTitleSize: 34,
+    hintLines: [],
+    hasDetails: false,
+    rawLines: [' '],
+    status: '等待导航',
+    guidance: false,
+    icon: '/common/unknown.png',
+    distance: '',
+    instruction: '',
+    arrowSrc: '/common/arrows/8/unknown.png',
+    demo: false
+  },
+  onInit() {
+    if (preferenceStore) preferenceStore.dispose()
+    preferenceStore = null
+    this.settingsOpen = false
+    this.fontPickerOpen = false
+    this.rawView = false
+    this.localDemoActive = false
+    this.localDemoIndex = 0
+    this.keepScreenPref = true
+    this.clockText = formatClock()
+    this.applySettings(settings.DEFAULTS)
+    latest = null
+    receivedAt = 0
+    connected = false
+    connectionError = ''
+    this.lastSendError = ''
+    this.diagStatus = '链路未探测'
+    visible = false
+    screenRequested = false
+    screenError = ''
+    lastVibeKey = ''
+    lastVibeAt = 0
+    alive = true
+    this.paint()
+  },
+  onReady() {
+    this.loadSettings()
+    this.retry()
+  },
+  startClock() {
+    this.stopClock()
+    this.clockText = formatClock()
+    if (!alive || !visible) return
+    clockTimer = setInterval(() => {
+      if (!alive || !visible) return
+      const next = formatClock()
+      if (this.clockText !== next) this.clockText = next
+    }, 10000)
+  },
+  stopClock() {
+    if (clockTimer) clearInterval(clockTimer)
+    clockTimer = null
+  },
+  loadSettings() {
+    if (!alive || preferenceStore) return
+    try {
+      preferenceStore = settings.createStore(require('@system.storage'),
+        value => { if (alive) { this.applySettings(value); this.paint() } },
+        value => { if (alive) this.saveStatus = value })
+      preferenceStore.load()
+    } catch (error) { this.saveStatus = '本次调整无法保存' }
+  },
+  applySettings(value) {
+    const checked = settings.normalize(value)
+    this.font = checked.font
+    this.fontName = settings.fontOption(checked.font).name
+    this.fontFamily = settings.fontOption(checked.font).family
+    const type = presentation.typography(checked.fontSize)
+    for (const field of Object.keys(type)) this[field] = type[field]
+    this.fontSize = checked.fontSize
+    this.arrowSize = checked.arrowSize
+    this.arrowWeight = checked.arrowWeight
+    this.vibrate = checked.vibrate
+    this.badgeIconSize = Math.min(72, Math.max(40, checked.arrowSize))
+    this.badgeIconOffset = Math.round((96 - this.badgeIconSize) / 2)
+  },
+  adjust(field, change) {
+    if (!alive || !settings.LIMITS[field]) return
+    const value = this.currentSettings()
+    value[field] += Number(change)
+    const checked = settings.normalize(value)
+    if (this[field] === checked[field]) return
+    this.saveSettings(checked)
+  },
+  toggleVibrate() {
+    const value = this.currentSettings()
+    value.vibrate = !this.vibrate
+    this.saveSettings(value)
+    if (value.vibrate) this.triggerHaptic('short', false)
+  },
+  toggleKeepScreen() {
+    this.keepScreenPref = !this.keepScreenPref
+    this.paint()
+  },
+  primaryAction() {
+    if (this.localDemoActive) {
+      this.localDemoIndex = (this.localDemoIndex + 1) % DEMO_SCENES.length
+      this.rawView = false
+      const scene = DEMO_SCENES[this.localDemoIndex]
+      this.maybeVibrate(scene, true)
+      this.paint()
+      return
+    }
+    if (this.guidance) {
+      this.rawView = !this.rawView
+      this.paint()
+      return
+    }
+    this.localDemoActive = true
+    this.localDemoIndex = 0
+    this.rawView = false
+    this.maybeVibrate(DEMO_SCENES[0], true)
+    this.paint()
+  },
+  toggleLocalDemo() {
+    this.localDemoActive = !this.localDemoActive
+    this.localDemoIndex = 0
+    this.rawView = false
+    this.settingsOpen = false
+    this.fontPickerOpen = false
+    if (this.localDemoActive) this.maybeVibrate(DEMO_SCENES[0], true)
+    this.paint()
+  },
+  currentSettings() {
+    return {
+      font: this.font, fontSize: this.fontSize,
+      arrowSize: this.arrowSize, arrowWeight: this.arrowWeight,
+      vibrate: this.vibrate
+    }
+  },
+  saveSettings(value) {
+    if (!alive) return
+    const checked = settings.normalize(value)
+    this.applySettings(checked)
+    this.paint()
+    if (preferenceStore) preferenceStore.save(checked)
+    else this.saveStatus = '本次调整无法保存'
+  },
+  resetSettings() { this.saveSettings(settings.DEFAULTS) },
+  openFonts() { this.fontPickerOpen = true },
+  selectFont(id) {
+    if (!alive || settings.FONTS.indexOf(id) < 0) return
+    const value = this.currentSettings()
+    value.font = id
+    this.saveSettings(value)
+    this.fontPickerOpen = false
+  },
+  openSettings() { this.settingsOpen = true; this.fontPickerOpen = false; this.paint() },
+  closeSettings() { this.fontPickerOpen = false; this.settingsOpen = false; this.paint() },
+  settingsBack() {
+    if (this.fontPickerOpen) this.fontPickerOpen = false
+    else this.closeSettings()
+  },
+  onBackPress() {
+    if (this.settingsOpen) { this.settingsBack(); return true }
+    if (this.localDemoActive) { this.localDemoActive = false; this.rawView = false; this.paint(); return true }
+    if (this.rawView) { this.rawView = false; this.paint(); return true }
+    return false
+  },
+  onShow() {
+    visible = true
+    this.startClock()
+    this.paint()
+    if (connection) this.retry()
+  },
+  onHide() {
+    visible = false
+    this.stopClock()
+    if (timer) clearTimeout(timer)
+    timer = null
+    if (vibeTimer) clearTimeout(vibeTimer)
+    vibeTimer = null
+    this.keepScreenOn(false)
+  },
+  onDestroy() {
+    if (preferenceStore) preferenceStore.dispose()
+    preferenceStore = null
+    alive = false
+    visible = false
+    this.stopClock()
+    if (vibeTimer) clearTimeout(vibeTimer)
+    vibeTimer = null
+    this.keepScreenOn(false, true)
+    if (timer) clearTimeout(timer)
+    timer = null
+    if (connection) {
+      try {
+        connection.onmessage = () => {}
+        connection.onopen = () => {}
+        connection.onclose = () => {}
+        connection.onerror = () => {}
+      } catch (error) { /* Some firmware rejects callback changes after disconnect. */ }
+    }
+    connection = null
+    latest = null
+  },
+  ready() {
+    this.send({ v: 1, type: 'ready' })
+  },
+  send(message) {
+    if (!connection || !alive) return
+    try {
+      // Xiaomi Vela interconnect.send requires a plain JS Object (String triggers code 202).
+      connection.send({
+        data: message,
+        success: () => {
+          if (!alive) return
+          this.lastSendError = ''
+        },
+        fail: (data, code) => {
+          if (!alive) return
+          this.lastSendError = presentation.errorText('回执提示', data, code).replace(/\n/g, ' ')
+          this.diagStatus = this.lastSendError
+        }
+      })
+    } catch (error) {
+      if (!alive) return
+      this.lastSendError = presentation.errorText('回执提示', error).replace(/\n/g, ' ')
+      this.diagStatus = this.lastSendError
+    }
+  },
+  probePeer() {
+    if (!connection || !alive || typeof connection.diagnosis !== 'function') return
+    try {
+      connection.diagnosis({
+        timeout: 8000,
+        success: res => {
+          if (!alive) return
+          const code = res && res.status !== undefined ? res.status : res
+          if (code === 0) this.diagStatus = '链路诊断：对端已连接 (0)'
+          else if (code === 204) this.diagStatus = '链路诊断：响应超时 (204)'
+          else if (code === 1001) this.diagStatus = '链路诊断：手机端未装/签名不符 (1001)'
+          else if (code === 1000) this.diagStatus = '链路诊断：其他异常 (1000)'
+          else this.diagStatus = '链路诊断：' + String(code)
+        },
+        fail: (data, code) => {
+          if (!alive) return
+          this.diagStatus = '链路诊断失败 (' + (code !== undefined ? code : '-') + ')'
+        }
+      })
+    } catch (error) {
+      if (alive) this.diagStatus = '链路诊断不可用'
+    }
+  },
+  failed(stage, data, code) {
+    if (!alive) return
+    connected = false
+    connectionError = presentation.errorText(stage, data, code)
+    this.paint()
+  },
+  triggerHaptic(mode, doublePulse) {
+    if (!alive || !this.vibrate) return
+    try {
+      const vibrator = require('@system.vibrator')
+      vibrator.vibrate({ mode: mode || 'short' })
+      if (doublePulse) {
+        if (vibeTimer) clearTimeout(vibeTimer)
+        vibeTimer = setTimeout(() => {
+          vibeTimer = null
+          if (!alive || !this.vibrate) return
+          try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+        }, 220)
+      }
+    } catch (error) { /* Ignore unsupported vibrator hardware without affecting UI. */ }
+  },
+  maybeVibrate(packet, forceDemo) {
+    if (!alive || !this.vibrate || !packet) return
+    const key = [packet.mode || '', packet.maneuver || packet.icon || '', packet.instruction || '', packet.road || ''].join('|')
+    const now = Date.now()
+    if (!forceDemo && key === lastVibeKey && (now - lastVibeAt) < 6000) return
+    lastVibeKey = key
+    lastVibeAt = now
+    const m = packet.maneuver || packet.icon || 'unknown'
+    if (packet.alert || m === 'exit' || m === 'arrive' || m === 'uturn') {
+      this.triggerHaptic('long', false)
+    } else if (m === 'right' || m === 'sharp_right' || m === 'slight_right' || m === 'transfer') {
+      this.triggerHaptic('short', true)
+    } else if (m === 'left' || m === 'sharp_left' || m === 'slight_left' || m === 'roundabout' || m === 'metro' || m === 'bus') {
+      this.triggerHaptic('short', false)
+    }
+  },
+  retry() {
+    if (!alive) return
+    connectionError = ''
+    try {
+      if (!connection) {
+        const interconnect = require('@system.interconnect')
+        connection = interconnect.instance()
+        connection.onopen = () => {
+          if (!alive) return
+          connected = true
+          connectionError = ''
+          this.ready()
+          this.paint()
+        }
+        connection.onclose = data => this.failed('连接断开', data)
+        connection.onerror = data => this.failed('连接异常', data)
+        connection.onmessage = event => {
+          if (!alive) return
+          const payload = event && event.data !== undefined ? event.data : event
+          const packet = protocol.decode(payload)
+          if (!protocol.accept(latest, packet)) return
+          const prev = latest
+          latest = packet
+          receivedAt = Date.now()
+          connected = true
+          connectionError = ''
+          if (this.localDemoActive && (packet.status === 'active' || packet.status === 'demo')) {
+            this.localDemoActive = false
+            this.rawView = false
+          }
+          if (packet.status === 'active' || packet.status === 'demo') {
+            const changed = !prev || prev.maneuver !== packet.maneuver || prev.instruction !== packet.instruction || prev.alert !== packet.alert
+            if (changed) this.maybeVibrate(packet, false)
+          }
+          if (visible) this.paint()
+          this.send({ v: 1, type: 'ack', session: packet.session, seq: packet.seq })
+        }
+      }
+      connection.getReadyState({
+        success: data => {
+          if (!alive) return
+          connected = !!data && data.status === 1
+          connectionError = ''
+          if (connected) this.ready()
+          this.probePeer()
+          this.paint()
+        },
+        fail: (data, code) => this.failed('连接检查失败', data, code)
+      })
+    } catch (error) {
+      connection = null
+      this.failed('互联初始化失败', error)
+    }
+    this.paint()
+  },
+  scheduleExpiry() {
+    if (timer) clearTimeout(timer)
+    timer = null
+    if (this.localDemoActive || !alive || !visible || !connected || !latest) return
+    if (latest.status !== 'active' && latest.status !== 'demo') return
+    const remaining = protocol.EXPIRY_MS - (Date.now() - receivedAt)
+    if (remaining > 0) timer = setTimeout(() => { timer = null; this.paint() }, remaining)
+  },
+  keepScreenOn(value, force) {
+    if (!force && screenRequested === value) return
+    screenRequested = value
+    screenError = ''
+    const revision = ++screenRevision
+    const fail = (data, code) => {
+      if (!alive || revision !== screenRevision) return
+      screenError = presentation.errorText(value ? '常亮开启失败' : '常亮关闭失败', data, code)
+      this.paint()
+    }
+    try {
+      const brightness = require('@system.brightness')
+      brightness.setKeepScreenOn({ keepScreenOn: value, fail })
+    } catch (error) { fail(error) }
+  },
+  paint() {
+    const now = Date.now()
+    const age = now - receivedAt
+    let view
+    if (this.localDemoActive) {
+      const scene = DEMO_SCENES[this.localDemoIndex]
+      view = {
+        status: '演示 · 非真实导航', live: false,
+        icon: scene.maneuver, distance: scene.distance,
+        instruction: scene.instruction, rawText: scene.rawText,
+        mode: scene.mode, modeLabel: protocol.modeLabels[scene.mode] || '导航',
+        road: scene.road, eta: scene.eta, alert: scene.alert
+      }
+    } else {
+      view = protocol.present(latest, age, connected)
+      if (connectionError) {
+        view.status = '连接不可用'
+        view.rawText = connectionError
+      }
+    }
+
+    const remoteKeep = this.localDemoActive ? true : (latest && latest.keepScreenOn !== false)
+    const guidance = !!view.live || view.status === '演示 · 非真实导航'
+    this.keepScreenOn(visible && !this.settingsOpen && this.keepScreenPref && guidance && remoteKeep)
+    this.scheduleExpiry()
+
+    this.guidance = guidance
+    this.demo = view.status === '演示 · 非真实导航'
+    this.status = view.status
+    const icon = '/common/' + view.icon + '.png'
+    if (this.icon !== icon) this.icon = icon
+    if (this.distance !== view.distance) this.distance = view.distance
+    if (this.instruction !== view.instruction) this.instruction = view.instruction
+
+    const theme = presentation.themeFor(view)
+    this.accentColor = theme.accent
+    this.dotColor = theme.dot
+    this.badgeBg = theme.badgeBg
+    this.badgeBorder = theme.badgeBorder
+    this.cardBorder = theme.cardBorder
+    this.cardBgSrc = '/common/cards/card_' + (theme.key || 'idle') + '.png'
+    this.badgeBgSrc = '/common/cards/badge_' + (theme.key || 'idle') + '.png'
+    this.arrowSrc = '/common/arrows/' + this.arrowWeight + '/' + view.icon + '.png'
+    this.topModeLabel = guidance ? ((view.modeLabel || '导航') + (this.demo ? '·演示' : '导航')) : view.status
+
+    const hero = presentation.heroMetrics(view, this)
+    this.heroValue = hero.value
+    this.heroUnit = hero.unit
+    this.valueSize = hero.valueSize
+    this.actionLabel = hero.actionLabel
+    this.primarySize = hero.primarySize
+    this.primaryRowHeight = hero.primaryRowHeight
+    this.primaryHeight = hero.primaryHeight
+    this.subText = hero.subText
+    if (hero.primaryLines.join('\n') !== this.primaryLines.join('\n')) this.primaryLines = hero.primaryLines
+
+    // Full raw text lines for raw view
+    const rawText = presentation.navigationText(view) + (screenError ? '\n' + screenError : '')
+    const rawRows = presentation.lines(rawText, Math.max(4, Math.floor(356 / this.fontSize)))
+    this.rowHeight = Math.ceil(this.fontSize * 1.36)
+    if (rawRows.join('\n') !== this.guidanceLines.join('\n')) this.guidanceLines = rawRows
+    this.guidanceFontFamily = settings.fontForText(this.font, rawText + hero.primaryLines.join(''))
+
+    // Rest state lines
+    const rest = presentation.restLayout(view, screenError, this)
+    this.restTitleSize = Math.min(38, this.fontSize)
+    if (rest.hintLines.join('\n') !== this.hintLines.join('\n')) this.hintLines = rest.hintLines
+    this.hasDetails = rest.hasDetails
+    if (rest.rawLines.join('\n') !== this.rawLines.join('\n')) this.rawLines = rest.rawLines
+    this.detailsFontFamily = settings.fontForText(this.font, rest.rawLines.join(''))
+
+    // ETA pill
+    if (this.localDemoActive) {
+      this.etaText = view.eta || '本地演示 · 点下方切场景'
+      this.etaColor = view.alert ? '#FF9F0A' : '#E5E5EA'
+    } else if (guidance) {
+      this.etaText = view.eta || '高德实时同步中'
+      this.etaColor = view.alert ? '#FF9F0A' : '#E5E5EA'
+    } else {
+      this.etaText = connected ? 'HyperNav by SLZ · 全模式就绪' : 'HyperNav by SLZ · 点下方体验'
+      this.etaColor = '#98989D'
+    }
+
+    // Bottom Dock buttons
+    this.keepBtnBg = this.keepScreenPref ? '#102C1A' : '#1C1C1E'
+    this.keepBtnBorder = this.keepScreenPref ? '#30D158' : '#3A3A3C'
+    this.keepBtnColor = this.keepScreenPref ? '#30D158' : '#AEAEB2'
+    if (this.localDemoActive) {
+      this.centerBtnLabel = '下一场景 ' + (this.localDemoIndex + 1) + '/' + DEMO_SCENES.length
+      this.centerBtnBg = '#092242'
+      this.centerBtnBorder = '#0A84FF'
+      this.centerBtnColor = '#FFFFFF'
+    } else if (guidance) {
+      this.centerBtnLabel = this.rawView ? '精简卡片' : '查看原文'
+      this.centerBtnBg = '#1C1C1E'
+      this.centerBtnBorder = '#3A3A3C'
+      this.centerBtnColor = '#F5F5F7'
+    } else {
+      this.centerBtnLabel = '演示体验'
+      this.centerBtnBg = '#1C1C1E'
+      this.centerBtnBorder = '#3A3A3C'
+      this.centerBtnColor = '#0A84FF'
+    }
+  }
+}
+</script>
+
+<style>
+@font-face { font-family: BandSong; src: url('/common/fonts/BandSong.ttf'); }
+@font-face { font-family: BandKai; src: url('/common/fonts/BandKai.ttf'); }
+@font-face { font-family: BandRound; src: url('/common/fonts/BandRound.ttf'); }
+
+.page { position: relative; width: 432px; height: 514px; background-color: #000000; }
+.home { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; background-color: #000000; }
+
+/* Top bar */
+.topbar { position: absolute; left: 20px; top: 14px; width: 392px; height: 42px; flex-direction: row; align-items: center; }
+.mode-pill { position: absolute; left: 0px; top: 1px; width: 146px; height: 40px; padding-left: 14px; padding-right: 12px; border-radius: 20px; background-color: #1C1C1E; border-width: 1px; border-style: solid; border-color: #2C2C2E; flex-direction: row; align-items: center; }
+.mode-dot { width: 10px; height: 10px; border-radius: 5px; margin-right: 8px; flex-shrink: 0; }
+.mode-text { font-size: 20px; width: 102px; height: 30px; line-height: 30px; }
+.clock-text { position: absolute; left: 292px; top: 2px; width: 100px; height: 38px; line-height: 38px; font-size: 28px; color: #F5F5F7; text-align: right; }
+
+/* Main Hero Card (Liquid Glass OLED image backdrop) */
+.hero-card { position: absolute; left: 18px; top: 66px; width: 396px; height: 292px; border-radius: 34px; background-color: #12141A; flex-direction: column; align-items: center; }
+.card-bg { position: absolute; left: 0px; top: 0px; width: 396px; height: 292px; object-fit: cover; }
+.hero-top { position: absolute; left: 22px; top: 22px; width: 352px; height: 100px; flex-direction: row; align-items: center; }
+.icon-badge { position: relative; width: 96px; height: 96px; border-radius: 26px; align-items: center; justify-content: center; flex-shrink: 0; }
+.badge-bg { position: absolute; left: 0px; top: 0px; width: 96px; height: 96px; object-fit: cover; }
+.hero-icon { position: absolute; left: 20px; top: 20px; width: 56px; height: 56px; object-fit: contain; }
+.metric-box { position: absolute; left: 114px; top: 2px; width: 238px; height: 92px; flex-direction: column; justify-content: center; }
+.action-tag { font-size: 22px; height: 28px; line-height: 28px; width: 238px; }
+.dist-row { width: 238px; height: 64px; flex-direction: row; align-items: flex-end; }
+.dist-num { color: #FFFFFF; font-size: 58px; line-height: 62px; height: 62px; }
+.dist-unit { font-size: 24px; line-height: 34px; height: 34px; margin-left: 8px; margin-bottom: 6px; }
+.card-divider { position: absolute; left: 24px; top: 136px; width: 348px; height: 1px; background-color: #2A303B; }
+.primary-list { position: absolute; left: 22px; top: 148px; width: 348px; height: 88px; }
+.primary-row { width: 348px; height: 46px; flex-shrink: 0; }
+.primary-text { width: 348px; color: #F5F5F7; text-align: left; }
+.sub-line { position: absolute; left: 22px; top: 246px; width: 348px; height: 30px; line-height: 30px; font-size: 21px; color: #98A0AD; }
+
+/* Raw notification view inside hero card */
+.raw-header { position: absolute; left: 24px; top: 16px; width: 348px; height: 28px; line-height: 28px; font-size: 20px; }
+.guidance-list { position: absolute; left: 20px; top: 50px; width: 356px; height: 224px; }
+.guidance-row { width: 356px; height: 46px; flex-shrink: 0; }
+.guidance-text { width: 356px; color: #F5F5F7; text-align: left; }
+
+/* Rest / Idle state inside hero card */
+.slz-badge { position: absolute; left: 320px; top: 18px; width: 56px; height: 24px; line-height: 24px; border-radius: 12px; font-size: 13px; color: #8AC8FF; background-color: #162233; border-width: 1px; border-style: solid; border-color: #2A4566; text-align: center; }
+.rest-brand { position: absolute; left: 152px; top: 24px; width: 92px; height: 92px; object-fit: contain; }
+.rest-status { position: absolute; left: 24px; top: 126px; width: 348px; height: 44px; line-height: 44px; color: #F5F5F7; text-align: center; }
+.rest-hints { position: absolute; left: 24px; top: 174px; width: 348px; flex-direction: column; align-items: center; }
+.rest-sub { width: 348px; height: 28px; line-height: 28px; font-size: 20px; color: #98A0AD; text-align: center; flex-shrink: 0; }
+.mode-chips { position: absolute; left: 20px; top: 238px; width: 356px; height: 34px; flex-direction: row; justify-content: center; align-items: center; }
+.chip { height: 30px; line-height: 28px; padding-left: 12px; padding-right: 12px; margin-left: 4px; margin-right: 4px; border-radius: 15px; font-size: 16px; background-color: #1D222B; border-width: 1px; border-style: solid; border-color: #2E3645; text-align: center; }
+.chip-walk { color: #30D158; }
+.chip-ride { color: #64D2FF; }
+.chip-drive { color: #32ADE6; }
+.chip-metro { color: #0A84FF; }
+.details { position: absolute; left: 24px; top: 240px; width: 348px; height: 38px; }
+.detail-row { width: 348px; height: 28px; }
+.raw { width: 348px; height: 28px; line-height: 28px; font-size: 19px; color: #AEAEB2; text-align: center; }
+
+/* ETA pill */
+.eta-pill { position: absolute; left: 18px; top: 368px; width: 396px; height: 48px; border-radius: 24px; background-color: #181B21; border-width: 1px; border-style: solid; border-color: #2A2F38; align-items: center; justify-content: center; }
+.eta-text { width: 364px; height: 34px; line-height: 34px; font-size: 21px; text-align: center; }
+
+/* Bottom 3-button watchOS dock */
+.dock { position: absolute; left: 0px; top: 428px; width: 432px; height: 64px; }
+.dock-round { position: absolute; left: 22px; top: 0px; width: 64px; height: 64px; border-radius: 32px; background-color: #181B21; border-width: 1px; border-style: solid; border-color: #343A46; align-items: center; justify-content: center; }
+.settings-entry { left: 346px; }
+.dock-sun-icon { width: 30px; height: 30px; object-fit: contain; }
+.dock-pill { position: absolute; left: 98px; top: 0px; width: 236px; height: 64px; border-radius: 32px; background-color: #181B21; border-width: 1px; border-style: solid; border-color: #343A46; align-items: center; justify-content: center; }
+.dock-pill-text { width: 212px; height: 36px; line-height: 36px; font-size: 23px; text-align: center; }
+.settings-icon { width: 32px; height: 32px; object-fit: contain; }
+
+/* watchOS Settings Page */
+.settings { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; background-color: #000000; }
+.settings-header { position: absolute; left: 18px; top: 14px; width: 396px; height: 52px; align-items: center; }
+.back-btn { width: 50px; height: 50px; border-radius: 25px; background-color: #1C1C1E; border-width: 1px; border-style: solid; border-color: #2C2C2E; align-items: center; justify-content: center; }
+.back-glyph { width: 40px; height: 44px; line-height: 40px; font-size: 38px; color: #F5F5F7; text-align: center; }
+.settings-title { position: absolute; left: 66px; top: 4px; width: 300px; height: 44px; line-height: 44px; font-size: 30px; color: #F5F5F7; text-align: left; }
+.settings-list { position: absolute; left: 18px; top: 76px; width: 396px; height: 422px; }
+.set-row { width: 396px; height: 68px; flex-shrink: 0; }
+.set-card { position: absolute; left: 0px; top: 0px; width: 396px; height: 58px; border-radius: 18px; background-color: #1C1C1E; border-width: 1px; border-style: solid; border-color: #2C2C2E; align-items: center; }
+.set-card-label { position: absolute; left: 18px; top: 0px; width: 200px; height: 56px; line-height: 56px; font-size: 24px; color: #F5F5F7; }
+.set-card-value { position: absolute; left: 218px; top: 0px; width: 160px; height: 56px; line-height: 56px; font-size: 22px; color: #98989D; text-align: right; }
+.stepper-card { position: absolute; left: 0px; top: 0px; width: 396px; height: 102px; border-radius: 20px; background-color: #1C1C1E; border-width: 1px; border-style: solid; border-color: #2C2C2E; }
+.stepper-label { position: absolute; left: 18px; top: 10px; width: 200px; height: 30px; line-height: 30px; font-size: 22px; color: #98989D; }
+.stepper { position: absolute; left: 18px; top: 44px; width: 360px; height: 48px; }
+.adjust { position: absolute; top: 0px; width: 76px; height: 48px; line-height: 46px; font-size: 32px; background-color: #2C2C2E; border-radius: 14px; color: #F5F5F7; text-align: center; }
+.decrease { left: 20px; }
+.increase { left: 264px; }
+.setting-value { position: absolute; top: 0px; left: 112px; width: 136px; height: 48px; line-height: 48px; font-size: 28px; color: #FFFFFF; text-align: center; }
+.settings-footer { width: 396px; height: 86px; flex-shrink: 0; }
+.save-status { position: absolute; left: 0px; top: 4px; width: 396px; height: 26px; line-height: 26px; font-size: 19px; color: #98989D; text-align: center; }
+.version { position: absolute; left: 0px; top: 32px; width: 396px; height: 24px; line-height: 24px; font-size: 18px; color: #636366; text-align: center; }
+.diag-status { position: absolute; left: 0px; top: 58px; width: 396px; height: 24px; line-height: 24px; font-size: 16px; color: #8E8E93; text-align: center; }
+.reset-row { width: 396px; height: 76px; flex-shrink: 0; }
+.reset-defaults { position: absolute; left: 28px; top: 8px; width: 340px; height: 54px; line-height: 54px; font-size: 23px; color: #FF9F0A; background-color: #241A0B; border-width: 1px; border-style: solid; border-color: #5C3A0C; border-radius: 18px; text-align: center; }
+
+.font-options { position: absolute; left: 18px; top: 76px; width: 396px; height: 422px; }
+.font-choice-row { width: 396px; height: 98px; flex-shrink: 0; }
+.font-choice { position: absolute; left: 0px; top: 0px; width: 396px; height: 86px; border-radius: 18px; border-width: 1px; border-style: solid; border-color: #2C2C2E; }
+.choice-name { position: absolute; left: 18px; top: 10px; width: 260px; height: 30px; line-height: 30px; font-size: 22px; color: #AEAEB2; }
+.choice-selected { position: absolute; left: 298px; top: 10px; width: 80px; height: 30px; line-height: 30px; font-size: 20px; color: #0A84FF; text-align: right; }
+.choice-sample { position: absolute; left: 18px; top: 44px; width: 360px; height: 34px; line-height: 34px; font-size: 26px; color: #FFFFFF; }
+</style>
