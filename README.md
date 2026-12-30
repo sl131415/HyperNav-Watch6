@@ -223,7 +223,7 @@ HyperNav-Watch6/
 
 ## 致谢与许可证
 
-- 本项目基于 MIT 开源项目 [**`Gu-Mie/wrist-navigation`**](https://github.com/Gu-Mie/wrist-navigation) 进行面向 **Redmi Watch 6（`432×514` · Xiaomi Vela 4.0）** 的深度重构、全模式扩展与 Liquid Glass 旗舰视觉升级，衷心感谢上游原作者及所有贡献者的开源贡献！
+- 本项目为 **SLZ** 独立重构与持续维护的 **Redmi Watch 6** 腕上导航产品；感谢开源社区 [`Gu-Mie/wrist-navigation`](https://github.com/Gu-Mie/wrist-navigation) 提供早期蓝牙互联参考思路。
 - 感谢开源穿戴管理工具 [**`AstroBox-NG`**](https://github.com/AstralSightStudios/AstroBox-ng) 提供便捷的本地安装体验。
 - 本项目与高德地图（AutoNavi）及小米（Xiaomi）无官方关联；相关商标归各自权利人所有。
 - 开源协议：[**MIT License**](LICENSE)。如果你觉得这个项目帮到了你，欢迎点一个 **Star ⭐** 支持！

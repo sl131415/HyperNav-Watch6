@@ -190,9 +190,9 @@ python tools/gen-visual-assets.py
 
 ---
 
-## Acknowledgements & License
+## Acknowledgments & License
 
-- Built on top of the MIT-licensed [**`Gu-Mie/wrist-navigation`**](https://github.com/Gu-Mie/wrist-navigation), deeply re-engineered for **Redmi Watch 6 (`432×514` · Xiaomi Vela 4.0)** with full-mode transit support, HyperOS Focus Notification parsing, and Liquid Glass OLED visuals. Sincere thanks to the upstream author and all contributors!
+- Independently engineered and maintained by **SLZ** for **Redmi Watch 6**. Thanks to the open-source project [`Gu-Mie/wrist-navigation`](https://github.com/Gu-Mie/wrist-navigation) for early Bluetooth interconnect reference ideas.
 - Thanks to [**`AstroBox-NG`**](https://github.com/AstralSightStudios/AstroBox-ng) for making local RPK sideloading effortless.
 - Not affiliated with or endorsed by AutoNavi (Amap) or Xiaomi. Trademarks belong to their respective owners.
 - Licensed under the [**MIT License**](LICENSE). If this project helped your commute, consider dropping a **Star ⭐**!
